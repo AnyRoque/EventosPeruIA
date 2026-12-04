@@ -28,16 +28,22 @@ namespace EventosPeruIA.CORE.Core.Services
         private static readonly ConcurrentDictionary<string, ReadOnlyMemory<float>> CacheEmbeddings = new();
         private static readonly SemaphoreSlim SemaforoEmbeddings = new(1, 1);
 
+        // Base de conocimiento del RAG: reglas reales de la plataforma (según las historias de usuario)
         private static readonly string[] PoliticasPlataforma =
         [
-            "[Política de Reembolsos] Las devoluciones del 100% aplican únicamente si se solicitan hasta 48 horas antes del inicio del evento. Pasado ese plazo no se realizan reembolsos.",
-            "[Política de Cancelación o Reprogramación] Si un evento es cancelado o reprogramado por el organizador, los asistentes reciben el reembolso íntegro automático en un plazo de 5 a 10 días hábiles.",
-            "[Política de Cambios y Transferencia de Entradas] Las entradas son nominativas, pero pueden transferirse a otro asistente hasta 24 horas antes del evento desde la sección 'Mis Entradas'.",
-            "[Política de Acceso y Check-in] Todo asistente debe presentar su entrada en PDF con código QR válido en puerta. Cada código QR permite un único ingreso.",
+            "[Compra de entradas] Para comprar se necesita iniciar sesión. Se pueden comprar de 1 a 10 entradas por compra, sin superar los cupos disponibles, solo de eventos publicados que aún no empiezan. El pago es simulado con tarjeta (titular, 16 dígitos, vencimiento MM/AA y CVV). Si el evento es gratis no se piden datos de pago. Aunque el pago se envíe dos veces, se registra una sola compra.",
+            "[Entradas y código QR] Cada entrada tiene un código QR único. Las entradas se ven en 'Mis entradas' y se pueden descargar en PDF. Un organizador no puede comprar entradas de su propio evento.",
+            "[Check-in] El organizador valida el QR en la puerta desde 3 horas antes del inicio hasta el final del evento. Cada QR permite un solo ingreso: una entrada ya utilizada o anulada no permite entrar, aunque se muestre una captura del mismo QR.",
+            "[Cancelación de eventos] Solo el organizador puede cancelar un evento publicado que aún no empezó. Al cancelarlo se anulan todas las entradas y a cada comprador se le devuelve el monto total pagado (reembolso simulado automático). Cada comprador recibe una notificación con el motivo y el monto devuelto, y en 'Mis entradas' verá la etiqueta 'Evento cancelado'.",
+            "[Cambios de programación] Si el organizador cambia la fecha, la hora o el lugar de un evento con entradas vendidas, los compradores reciben una notificación con el dato anterior y el nuevo. Un cambio de precio solo aplica a las compras nuevas.",
+            "[Notificaciones] Se notifica la confirmación de cada compra, un recordatorio 24 horas antes del evento, los cambios de programación y las cancelaciones. Las notificaciones aparecen en la campana del menú.",
+            "[Reseñas] Solo pueden calificar quienes asistieron al evento (entrada utilizada en el check-in), una vez finalizado y hasta 30 días después. Se permite una reseña por evento, de 1 a 5 estrellas y un comentario de 10 a 500 caracteres. No se califican eventos cancelados.",
+            "[Cuenta y registro] Para registrarse hay que ser mayor de 18 años y elegir si se quiere comprar entradas, publicar eventos o ambas. Un comprador puede activar 'Quiero publicar eventos' desde su perfil sin crear otra cuenta. La sesión se cierra automáticamente a los 60 minutos.",
+            "[Recomendaciones] Cada usuario puede elegir de 1 a 5 intereses para recibir recomendaciones personalizadas en 'Recomendado para ti'.",
+            "[Moderación] El administrador puede suspender eventos y usuarios. Si un evento es suspendido deja de aparecer y no se venden entradas, pero las entradas ya vendidas siguen siendo válidas.",
             "[Política de Menores de Edad] Los menores de 18 años solo pueden ingresar acompañados de un adulto responsable y únicamente a eventos clasificados como aptos para todo público.",
-            "[Política de Compras y Límites] Se permite comprar hasta 6 entradas por transacción. La reserva se confirma únicamente al completar el pago.",
             "[Política de Seguridad y Prohibiciones] Está prohibido el ingreso con objetos punzocortantes, bebidas alcohólicas externas o sustancias ilícitas. La organización se reserva el derecho de admisión.",
-            "[Política de Privacidad y Datos Personales] Los datos registrados en EventosPeruIA se utilizan exclusivamente para la emisión de entradas, notificaciones del evento y control de acceso conforme a la Ley N° 29733."
+            "[Privacidad y datos personales] Los datos registrados en EventosPeruIA se usan solo para emitir entradas, enviar notificaciones de los eventos y controlar el acceso, conforme a la Ley N.° 29733."
         ];
 
         private readonly IChatClient _chatClient;
